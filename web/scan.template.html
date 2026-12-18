@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Free PHP upgrade readiness scan (runs in your browser)</title>
+<style>
+  :root { --ink:#1b1f24; --muted:#57606a; --line:#d0d7de; --bg:#fff; --soft:#f6f8fa; --bad:#b42318; --warn:#9a6700; --ok:#1a7f37; --accent:#0b57d0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:880px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:1.7rem; line-height:1.25; margin:0 0 8px; }
+  h2 { font-size:1.2rem; margin:32px 0 8px; }
+  p { margin:8px 0; }
+  .lead { color:var(--muted); font-size:1.05rem; }
+  .privacy { border:1px solid var(--ok); background:#f0faf3; padding:10px 14px; border-radius:6px; margin:16px 0; }
+  .clock { border-left:4px solid var(--warn); background:#fff8e6; padding:10px 14px; margin:16px 0; }
+  .drop { border:2px dashed var(--line); border-radius:8px; padding:24px; text-align:center; background:var(--soft); }
+  .drop.over { border-color:var(--accent); }
+  textarea { width:100%; min-height:110px; font:13px/1.4 ui-monospace,Menlo,Consolas,monospace; padding:8px; border:1px solid var(--line); border-radius:6px; }
+  label { font-weight:600; display:block; margin:12px 0 4px; }
+  button, .btn { font:inherit; padding:9px 16px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; text-decoration:none; display:inline-block; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; align-items:center; }
+  .chosen { font-size:.92rem; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; margin:8px 0; font-size:.95rem; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--soft); }
+  code, .mono { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.9em; overflow-wrap:anywhere; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:10px; font-size:.85rem; font-weight:600; border:1px solid currentColor; white-space:nowrap; }
+  .t-bad { color:var(--bad); } .t-warn { color:var(--warn); } .t-ok { color:var(--ok); } .t-info { color:var(--muted); }
+  .verdict { border:1px solid var(--line); border-left-width:6px; border-radius:6px; padding:12px 16px; margin:16px 0; background:var(--soft); }
+  .verdict.bad { border-left-color:var(--bad); } .verdict.warn { border-left-color:var(--warn); } .verdict.ok { border-left-color:var(--ok); } .verdict.info { border-left-color:var(--muted); }
+  .error { border:1px solid var(--bad); background:#fff1f0; padding:10px 14px; border-radius:6px; margin:12px 0; }
+  .limits { border:1px solid var(--line); border-radius:6px; padding:8px 16px; background:var(--soft); }
+  .cta { border:1px solid var(--line); border-radius:8px; padding:16px; margin-top:32px; }
+  ul { padding-left:20px; } li { margin:3px 0; }
+  .small { font-size:.9rem; color:var(--muted); }
+  [hidden] { display:none !important; }
+  @media print { .noprint, .drop, details.paste { display:none !important; } body { font-size:12px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Free PHP upgrade readiness scan</h1>
+  <p class="lead">Drop in your <code>composer.json</code> and <code>composer.lock</code>. You get a plain report on which PHP versions your dependencies allow and where an upgrade would get stuck.</p>
+
+  <div class="privacy"><strong>Nothing is uploaded.</strong> This page reads the two files inside your browser and makes no network requests: it carries a security policy that blocks them. You can save the page and run it offline. Your source code is never needed.</div>
+  <div class="clock" id="clock"></div>
+
+  <div class="drop noprint" id="drop">
+    <p><strong>Drop composer.json and composer.lock here</strong>, or choose them (select both at once).</p>
+    <input type="file" id="files" multiple accept=".json,.lock,application/json">
+    <p class="chosen" id="chosen">No files chosen.</p>
+  </div>
+  <details class="paste noprint" style="margin-top:12px">
+    <summary>Or paste the contents instead</summary>
+    <label for="pjson">composer.json</label><textarea id="pjson" spellcheck="false"></textarea>
+    <label for="plock">composer.lock</label><textarea id="plock" spellcheck="false"></textarea>
+  </details>
+  <div class="row noprint">
+    <button id="go" type="button">Scan</button>
+    <button id="clear" type="button" class="secondary">Clear</button>
+  </div>
+
+  <div id="out" aria-live="polite"></div>
+
+  <div class="cta noprint">
+    <strong>Result looks wrong, or you are stuck on an upgrade?</strong>
+    <p>The scan is free and open to read: <a href="https://github.com/lapchenkovbyu/php-upgrade-scan">source code on GitHub</a>. Open an issue there if a package is judged wrongly, but leave out anything private from your composer files, because issues are public.</p>
+  </div>
+</main>
+
+<script>
+/*__CORE__*/
+</script>
+<script>
+(function () {
+  'use strict';
+  var S = window.PhpScan;
+  var $ = function (id) { return document.getElementById(id); };
+  var texts = { json: null, lock: null };
+  var lastReport = null;
+
+  function today() {
+    var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  // All text goes through textContent: package names and constraints come from untrusted files.
+  function el(tag, cls, text, kids) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    (kids || []).forEach(function (k) { if (k) e.appendChild(k); });
+    return e;
+  }
+  function tag(text, kind) { return el('span', 'tag t-' + kind, text); }
+
+  function clock() {
+    var st = S.branchStatus('8.2', today());
+    var c = $('clock');
+    c.textContent = '';
+    if (!st) return;
+    var msg;
+    if (st.state === 'eol') msg = 'PHP 8.2 is end of life since ' + st.securityEnds + '.';
+    else msg = 'PHP 8.2 security support ends on ' + st.securityEnds + ' (' + st.daysToSecurityEnd + ' day' + (st.daysToSecurityEnd === 1 ? '' : 's') + ' from today). After that date there are no more security fixes from the PHP project.';
+    c.appendChild(el('strong', null, msg));
+    c.appendChild(el('span', 'small', ' Source: php.net/supported-versions.php, checked ' + S.DATA_AS_OF + '.'));
+  }
+
+  var targetWord = {
+    'blocked': ['Blocked by dependencies', 'bad'],
+    'blocked-dev-only': ['Blocked by dev dependencies only', 'warn'],
+    'root-only': ['Only composer.json needs widening', 'warn'],
+    'open': ['Allowed, not proven', 'warn'],
+    'declared': ['Declared by constraints, not tested', 'ok']
+  };
+  var stateWord = { eol: 'end of life', security: 'security fixes only', active: 'active support' };
+
+  function render(r) {
+    var out = $('out');
+    out.textContent = '';
+    lastReport = r;
+    if (!r.ok) {
+      r.errors.forEach(function (e) { out.appendChild(el('div', 'error', e)); });
+      return;
+    }
+    out.appendChild(el('h2', null, 'Result'));
+    var lv = { eol: 'bad', 'ending-soon': 'warn', supported: 'ok', unknown: 'info' }[r.verdict.level];
+    var lt = { eol: 'End of life', 'ending-soon': 'Support ending soon', supported: 'Supported', unknown: 'Unknown' }[r.verdict.level];
+    out.appendChild(el('div', 'verdict ' + lv, null, [el('strong', null, lt + '. '), el('span', null, r.verdict.text)]));
+    var meta = 'Files read: composer.json ' + (r.input.composerJson ? 'yes' : 'no') + ', composer.lock ' + (r.input.composerLock ? 'yes' : 'no');
+    if (r.input.composerLock) meta += ' (' + r.input.packages + ' packages, ' + r.input.devPackages + ' dev).';
+    out.appendChild(el('p', 'small', meta));
+    out.appendChild(el('p', null, 'Root php constraint: ' + (r.root.constraint || 'none') + (r.root.platformPhp ? '. config.platform.php: ' + r.root.platformPhp : '') + '.'));
+    if (r.dependencyWindow.lowest) out.appendChild(el('p', null, 'Oldest PHP that every dependency allows together: ' + r.dependencyWindow.lowest + '.'));
+
+    out.appendChild(el('h2', null, 'Moving to a newer PHP'));
+    var tb = el('table');
+    tb.appendChild(el('tr', null, null, ['Target', 'Support', 'Result', 'Packages (declared / open-ended / blocked / no constraint)'].map(function (h) { return el('th', null, h); })));
+    r.targets.forEach(function (t) {
+      var w = targetWord[t.overall];
+      var res = el('td', null, null, [tag(w[0], w[1])]);
+      if (t.root === 'open') res.appendChild(el('div', 'small', 'composer.json range is open-ended: allowed, not proven.'));
+      tb.appendChild(el('tr', null, null, [
+        el('td', null, 'PHP ' + t.branch),
+        el('td', null, stateWord[t.status.state] + ' until ' + t.status.securityEnds),
+        res,
+        el('td', null, t.counts.declared + ' / ' + t.counts.open + ' / ' + t.counts.blocked + ' / ' + t.counts.noConstraint)
+      ]));
+    });
+    out.appendChild(tb);
+    out.appendChild(el('p', 'small', '"Declared" means a package names a version range that includes that PHP. "Allowed, not proven" means the range is open-ended (for example ">=7.2"): nobody has said it works there. Neither means the code was run.'));
+
+    r.targets.forEach(function (t) {
+      if (!t.blockers.length && !t.devBlockers.length) return;
+      out.appendChild(el('h2', null, 'What blocks PHP ' + t.branch + ' (' + (t.blockersTotal + t.devBlockersTotal) + ')'));
+      var tt = el('table');
+      tt.appendChild(el('tr', null, null, ['Package', 'Locked version', 'Requires php'].map(function (h) { return el('th', null, h); })));
+      t.blockers.concat(t.devBlockers).slice(0, 60).forEach(function (b) {
+        tt.appendChild(el('tr', null, null, [el('td', 'mono', b.name + (b.dev ? ' (dev)' : '')), el('td', 'mono', b.version || ''), el('td', 'mono', b.constraint || '')]));
+      });
+      out.appendChild(tt);
+      if (t.blockersTotal + t.devBlockersTotal > 60) out.appendChild(el('p', 'small', 'First 60 shown. Download the JSON for the full list.'));
+    });
+
+    out.appendChild(el('h2', null, 'Framework'));
+    if (r.frameworks.length) {
+      var ul = el('ul');
+      r.frameworks.forEach(function (f) { ul.appendChild(el('li', null, f.name + (f.version ? ' ' + f.version : '') + (f.requiresPhp ? ', which itself requires php ' + f.requiresPhp : '') + ' (found via ' + f.via + ')')); });
+      out.appendChild(ul);
+      out.appendChild(el('p', 'small', 'Framework support dates are not part of this scan. Check the framework\u2019s own release page.'));
+    } else out.appendChild(el('p', null, 'No known framework detected. That usually means a custom or older code base, which the scan cannot judge.'));
+
+    out.appendChild(el('h2', null, 'Abandoned packages'));
+    if (r.abandonedTotal) {
+      var ua = el('ul');
+      r.abandoned.forEach(function (a) { ua.appendChild(el('li', null, a.name + (a.version ? ' ' + a.version : '') + (a.replacement ? ', suggested replacement: ' + a.replacement : ', no replacement named') + (a.dev ? ' (dev)' : ''))); });
+      out.appendChild(ua);
+    } else out.appendChild(el('p', null, 'None marked abandoned in the lock file.'));
+
+    if (r.extensions.length) {
+      out.appendChild(el('h2', null, 'PHP extensions required'));
+      out.appendChild(el('p', 'mono', r.extensions.map(function (e) { return e.name; }).join(', ')));
+      var notes = r.extensions.filter(function (e) { return e.note; });
+      if (notes.length) { var un = el('ul'); notes.forEach(function (e) { un.appendChild(el('li', null, e.name + ': ' + e.note + '. Required by ' + e.requiredBy.join(', ') + '.')); }); out.appendChild(un); }
+    }
+    if (r.flags.length) {
+      out.appendChild(el('h2', null, 'Things that make the upgrade bigger'));
+      var uf = el('ul'); r.flags.forEach(function (f) { uf.appendChild(el('li', null, f)); }); out.appendChild(uf);
+    }
+    if (r.warnings.length) {
+      out.appendChild(el('h2', null, 'Warnings'));
+      var uw = el('ul'); r.warnings.forEach(function (f) { uw.appendChild(el('li', null, f)); }); out.appendChild(uw);
+    }
+    out.appendChild(el('h2', null, 'What this scan cannot see'));
+    var lim = el('div', 'limits'); var ul2 = el('ul'); r.limits.forEach(function (l) { ul2.appendChild(el('li', null, l)); }); lim.appendChild(ul2); out.appendChild(lim);
+
+    var row = el('div', 'row noprint');
+    var dl = el('button', 'secondary', 'Download report as JSON'); dl.type = 'button'; dl.addEventListener('click', download);
+    var pr = el('button', 'secondary', 'Print or save as PDF'); pr.type = 'button'; pr.addEventListener('click', function () { window.print(); });
+    row.appendChild(dl); row.appendChild(pr); out.appendChild(row);
+  }
+
+  function download() {
+    if (!lastReport) return;
+    var blob = new Blob([JSON.stringify(lastReport, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = 'php-readiness-report.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function run() {
+    var j = $('pjson').value.trim() !== '' ? $('pjson').value : texts.json;
+    var l = $('plock').value.trim() !== '' ? $('plock').value : texts.lock;
+    render(S.scan({ composerJson: j, composerLock: l, today: today() }));
+  }
+
+  function readFiles(list) {
+    texts = { json: null, lock: null };
+    var names = [];
+    var pending = 0;
+    var errs = [];
+    Array.prototype.forEach.call(list, function (f) {
+      var n = f.name.toLowerCase();
+      var kind = /\.lock$/.test(n) ? 'lock' : /\.json$/.test(n) ? 'json' : null;
+      if (!kind) { errs.push('Ignored "' + S.clean(f.name, 80) + '": expected composer.json or composer.lock.'); return; }
+      if (f.size > S.MAX_INPUT_BYTES) { errs.push('"' + S.clean(f.name, 80) + '" is too large to read here.'); return; }
+      pending++;
+      var fr = new FileReader();
+      fr.onload = function () { texts[kind] = String(fr.result); names.push(S.clean(f.name, 80)); done(); };
+      fr.onerror = function () { errs.push('Could not read "' + S.clean(f.name, 80) + '".'); done(); };
+      fr.readAsText(f);
+    });
+    function done() {
+      if (--pending > 0) return;
+      $('chosen').textContent = names.length ? 'Chosen: ' + names.join(', ') : 'No usable files chosen.';
+      if (errs.length) render({ ok: false, errors: errs });
+      else if (names.length) run();
+    }
+    if (pending === 0) { $('chosen').textContent = 'No usable files chosen.'; if (errs.length) render({ ok: false, errors: errs }); }
+  }
+
+  $('files').addEventListener('change', function (e) { readFiles(e.target.files); });
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files) readFiles(e.dataTransfer.files); });
+  $('go').addEventListener('click', run);
+  $('clear').addEventListener('click', function () {
+    texts = { json: null, lock: null }; lastReport = null; $('pjson').value = ''; $('plock').value = ''; $('files').value = '';
+    $('chosen').textContent = 'No files chosen.'; $('out').textContent = '';
+  });
+  clock();
+})();
+</script>
+</body>
+</html>

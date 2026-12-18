@@ -1,0 +1,4 @@
+- composer/composer @ 515bf49fe2e17ce45171f992f33bff7c4ab912f3, fetched 2026-12-18: https://github.com/composer/composer/blob/515bf49fe2e17ce45171f992f33bff7c4ab912f3/composer.lock
+- symfony/symfony-demo @ 2057831c670e25acfd093d3bf07ed4646f0f37fd, fetched 2026-12-18: https://github.com/symfony/symfony-demo/blob/2057831c670e25acfd093d3bf07ed4646f0f37fd/composer.lock
+- phpmyadmin/phpmyadmin @ 908254838d223286b7db2dbae432291af9310dab, fetched 2026-12-18: https://github.com/phpmyadmin/phpmyadmin/blob/908254838d223286b7db2dbae432291af9310dab/composer.lock
+- koel/koel @ 835a241e52b78342a3afb59e416a5befe9024a0b, fetched 2026-12-18: https://github.com/koel/koel/blob/835a241e52b78342a3afb59e416a5befe9024a0b/composer.lock
